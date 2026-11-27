@@ -1,12 +1,5 @@
-<p align="center">
-  <img src="assets/poster-loop4.gif" alt="How Bad Do You Want to Win. Large engraving of a winged figure resting her head on her hand, shattering, slicing and snapping back in red on a slow loop." width="100%">
-</p>
+<img src="assets/profile/hero.svg" width="100%" alt="Animated terminal: ASCII stars streak past, then Adam Towner's welcome card from Houston with a rolling ASCII boulder. Building Habit, smart glasses that help you keep your habits. Stack: Kotlin, Python, Lean, JavaScript, Android.">
 
-<p align="center">
-  <a href="https://habit.glass/">Habit</a> &nbsp;·&nbsp;
-  <a href="https://github.com/sisiphamus/ricecraft">RiceCraft</a> &nbsp;·&nbsp;
-  <a href="https://github.com/sisiphamus/dronebench">DroneBench</a> &nbsp;·&nbsp;
-  <a href="https://github.com/sisiphamus/babel">Babel</a> &nbsp;·&nbsp;
-  <a href="https://adam-does-stuf.pages.dev/">Site</a> &nbsp;·&nbsp;
-  <a href="https://www.linkedin.com/in/adam-the-towner/">LinkedIn</a>
-</p>
+<p align="center"><a href="https://habit.glass/">habit.glass</a> &nbsp;·&nbsp; <a href="https://adam-does-stuf.pages.dev/">adam-does-stuf.pages.dev</a> &nbsp;·&nbsp; <a href="https://www.linkedin.com/in/adam-the-towner/">LinkedIn</a></p>
+
+<p align="center"><a href="https://habit.glass/"><img src="assets/profile/tile-habit.svg" width="423" alt="Habit: smart glasses that help you keep your habits."></a><a href="https://github.com/sisiphamus/dronebench"><img src="assets/profile/tile-dronebench.svg" width="423" alt="DroneBench: AI agents design drones. Every one flies before it scores."></a><a href="https://github.com/sisiphamus/babel"><img src="assets/profile/tile-babel.svg" width="211" alt="Babel: an Android e-reader that reads your books out loud."></a><a href="https://github.com/sisiphamus/ricecraft"><img src="assets/profile/tile-ricecraft.svg" width="211" alt="RiceCraft: the Rice Spring Hack site as a block world."></a><a href="https://github.com/sisiphamus/pequalnp-proofs"><img src="assets/profile/tile-pequalnp.svg" width="211" alt="P vs NP proofs: Lean 4 proofs from the public AI attempt."></a><a href="https://adam-does-stuf.pages.dev/"><img src="assets/profile/tile-site.svg" width="211" alt="Adam does stuff: everything else I make and write."></a></p>
