@@ -36,6 +36,78 @@ def font_face(name, path, text, weight=400):
 SLOGAN = [['██╗  ██╗ ██████╗ ██╗    ██╗    ██████╗  █████╗ ██████╗', '██║  ██║██╔═══██╗██║    ██║    ██╔══██╗██╔══██╗██╔══██╗', '███████║██║   ██║██║ █╗ ██║    ██████╔╝███████║██║  ██║', '██╔══██║██║   ██║██║███╗██║    ██╔══██╗██╔══██║██║  ██║', '██║  ██║╚██████╔╝╚███╔███╔╝    ██████╔╝██║  ██║██████╔╝', '╚═╝  ╚═╝ ╚═════╝  ╚══╝╚══╝     ╚═════╝ ╚═╝  ╚═╝╚═════╝'], ['██████╗  ██████╗     ██╗   ██╗ ██████╗ ██╗   ██╗', '██╔══██╗██╔═══██╗    ╚██╗ ██╔╝██╔═══██╗██║   ██║', '██║  ██║██║   ██║     ╚████╔╝ ██║   ██║██║   ██║', '██║  ██║██║   ██║      ╚██╔╝  ██║   ██║██║   ██║', '██████╔╝╚██████╔╝       ██║   ╚██████╔╝╚██████╔╝', '╚═════╝  ╚═════╝        ╚═╝    ╚═════╝  ╚═════╝'], ['██╗    ██╗ █████╗ ███╗   ██╗████████╗    ██╗████████╗', '██║    ██║██╔══██╗████╗  ██║╚══██╔══╝    ██║╚══██╔══╝', '██║ █╗ ██║███████║██╔██╗ ██║   ██║       ██║   ██║', '██║███╗██║██╔══██║██║╚██╗██║   ██║       ██║   ██║', '╚███╔███╔╝██║  ██║██║ ╚████║   ██║       ██║   ██║', ' ╚══╝╚══╝ ╚═╝  ╚═╝╚═╝  ╚═══╝   ╚═╝       ╚═╝   ╚═╝']]  # pyfiglet 'ansi_shadow': HOW BAD / DO YOU / WANT IT
 
 
+SPIN_RAMP = " .:░▒▓█"
+
+
+def spin_frames(n=60):
+    """The slogan as a two-sided card turning around its vertical axis, re-drawn in ASCII each frame.
+    Each half turn eases in and out so the words rest facing front long enough to read."""
+    width = max(len(l) for g in SLOGAN for l in g)
+    # centre each word group horizontally
+    out_src = []
+    glyphs = []
+    for k, g in enumerate(SLOGAN):
+        if k:
+            out_src.append([0.0] * width)
+            glyphs.append([" "] * width)
+        gw = max(len(l.rstrip()) for l in g)
+        off = (width - gw) // 2
+        for l in g:
+            row = [0.0] * width
+            glyph = [" "] * width
+            for j, ch in enumerate(l.rstrip()):
+                row[off + j] = 1.0 if ch == "█" else (0.42 if ch != " " else 0.0)
+                glyph[off + j] = ch
+            out_src.append(row)
+            glyphs.append(glyph)
+    srows, scols = len(out_src), width
+    rows, cols = srows + 4, width + 4
+    dist = 5.0  # camera distance in half-widths; smaller means stronger perspective
+    frames = []
+    for i in range(n):
+        t = (i / n) * 2  # two half turns per loop
+        half, f = int(t), t - int(t)
+        e = f * f * (3 - 2 * f)
+        th = math.pi * (half + e)
+        c, s_ = math.cos(th), math.sin(th)
+        shade = 0.25 + 0.75 * abs(c)
+        lines = []
+        for r in range(rows):
+            line = ""
+            yv = (r + 0.5 - rows / 2) / (scols / 2)  # same units as x (card half widths)
+            for col in range(cols):
+                x = (col + 0.5 - cols / 2) / (scols / 2)
+                # screen x = u*c*dist/(dist + u*s)  ->  solve for u on the card
+                den = c * dist - x * s_
+                if abs(den) < 1e-6:
+                    line += " "
+                    continue
+                u = x * dist / den
+                if u < -1 or u > 1:
+                    line += " "
+                    continue
+                z = u * s_
+                if dist + z <= 0.1:
+                    line += " "
+                    continue
+                scale = dist / (dist + z)
+                v = yv / scale
+                rr = math.floor(v * (scols / 2) + srows / 2)
+                uu = u if c >= 0 else -u  # back face shows the words the right way round
+                cc = math.floor((uu + 1) / 2 * scols)
+                if not (0 <= rr < srows and 0 <= cc < scols):
+                    line += " "
+                    continue
+                if abs(c) > 0.985:
+                    line += glyphs[rr][cc]
+                    continue
+                d = out_src[rr][cc] * shade
+                line += SPIN_RAMP[int(round(d * (len(SPIN_RAMP) - 1)))]
+            lines.append(line.rstrip().ljust(cols))
+        frames.append(lines)
+    return frames
+
+
 # ---------------------------------------------------------------- hero
 W, H = 846, 378
 PROMPTS = [
@@ -73,26 +145,22 @@ def hero():
         )
         stars.append(f'<text class="s{i}" font-size="14" text-anchor="middle" fill="{fill}">{esc(ch)}</text>')
 
-    # slogan: figlet text, words type in, then a light sweep runs across
-    bx, fs, lh = 177, 6.8, 8.5
-    y = 98
-    rows = []
-    for k, grp in enumerate(SLOGAN):
-        width = max(len(l) for l in grp)
+    # slogan: the block letters spin around the vertical axis as ASCII frames
+    frames = spin_frames()
+    N = len(frames)
+    T = 6.0  # seconds per full turn
+    bx, fs, lh = 177, 6.4, 7.6
+    y0 = 86
+    dt = T / N
+    for i in range(N):
+        kf.append(f".b{i}{{opacity:0;animation:bf {T}s step-end {WARP + 0.4 + i * dt:.3f}s infinite}}")
+    kf.append(f"@keyframes bf{{0%{{opacity:1}}{100 / N:.3f}%{{opacity:0}}100%{{opacity:0}}}}")
+    boulder = []
+    for i, fr in enumerate(frames):
         t = "".join(
-            f'<tspan x="{bx}" y="{y + r * lh:.1f}">{esc(l.ljust(width)).replace(" ", "&#160;")}</tspan>' for r, l in enumerate(grp)
+            f'<tspan x="{bx}" y="{y0 + r * lh:.1f}">{esc(line).replace(" ", "&#160;")}</tspan>' for r, line in enumerate(fr) if line.strip()
         )
-        rows.append((k, t))
-        y += len(grp) * lh + 3
-    kf.append(f"@keyframes wd{{from{{opacity:0;transform:translateY(4px)}}to{{opacity:1;transform:none}}}}")
-    for k, _ in rows:
-        kf.append(f".w{k}{{opacity:0;animation:wd .45s ease-out {WARP + 0.5 + k * 0.45:.2f}s 1 both}}")
-    kf.append("@keyframes sw{0%{transform:translateX(-120px)}55%,100%{transform:translateX(420px)}}"
-              f".swb{{animation:sw 4.2s ease-in-out {WARP + 2:.2f}s infinite both}}")
-    base = "".join(f'<g class="w{k}"><text font-size="{fs}" text-anchor="middle" fill="#a8a8a8" xml:space="preserve">{t}</text></g>' for k, t in rows)
-    glow = "".join(f'<g class="w{k}"><text font-size="{fs}" text-anchor="middle" fill="#ffffff" xml:space="preserve">{t}</text></g>' for k, t in rows)
-    boulder = [base, f'<g mask="url(#swm)">{glow}</g>']
-    N = 0
+        boulder.append(f'<text class="b{i}" font-size="{fs}" text-anchor="middle" fill="#d8d8d8" xml:space="preserve">{t}</text>')
 
     # rotating prompt suggestions
     P = 4.0
@@ -114,7 +182,7 @@ def hero():
         f"@keyframes bl{{50%{{opacity:0}}}}.cur{{animation:bl 1.1s step-end infinite}}"
         + "".join(kf)
         + "@media (prefers-reduced-motion:reduce){*{animation:none!important;opacity:1!important}"
-        + "".join(f".s{i}" + "{opacity:0!important}" for i in range(1, 120)) + ".swb{opacity:0!important}"
+        + "".join(f".s{i}" + "{opacity:0!important}" for i in range(1, 120)) + "".join(f".b{i}" + "{opacity:0!important}" for i in range(1, N))
         + ".s0{opacity:0!important}" + "".join(f".p{i}{{opacity:0!important}}" for i in range(1, np_)) + "}"
     )
 
@@ -149,14 +217,12 @@ def hero():
 </g>"""
     import re
     used = "".join(re.findall(r">([^<]*)<", body)).replace("&#160;", " ").replace("&gt;", ">").replace("&quot;", '"').replace("&amp;", "&")
-    face = font_face("GM", MONO, used) + font_face("GM", MONO_MED, used, 500)
+    face = font_face("GM", MONO, used + SPIN_RAMP) + font_face("GM", MONO_MED, used, 500)
     alt = ("Animated terminal: ASCII stars streak past, then Adam Towner's welcome card from Houston and big ASCII "
            "letters reading How bad do you want it. Building Habit, smart glasses that help you keep your habits. Stack: Kotlin, Python, Lean, "
            "JavaScript, Android.")
     svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" role="img" aria-label="{esc(alt)}">'
-           f'<title>Adam Towner</title><defs><clipPath id="win"><rect x="5" y="0" width="836" height="374" rx="12"/></clipPath>'
-           f'<linearGradient id="swg"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".35" stop-color="#fff"/><stop offset=".65" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>'
-           f'<mask id="swm" maskUnits="userSpaceOnUse" x="0" y="0" width="846" height="378"><rect class="swb" x="0" y="80" width="110" height="190" fill="url(#swg)"/></mask></defs>'
+           f'<title>Adam Towner</title><defs><clipPath id="win"><rect x="5" y="0" width="836" height="374" rx="12"/></clipPath></defs>'
            f'<style>{face}{css}</style><g clip-path="url(#win)">{body}</g></svg>')
     (OUT / "hero.svg").write_text(svg)
 
