@@ -32,65 +32,8 @@ def font_face(name, path, text, weight=400):
     return f"@font-face{{font-family:{name};font-weight:{weight};src:url(data:font/woff2;base64,{b64}) format('woff2')}}"
 
 
-# ---------------------------------------------------------------- boulder
-RAMP = " .:-=+*#%@"
-
-
-def boulder_frames(n=36, cols=30, rows=15):
-    """A rough ASCII boulder rolling in place: shaded sphere with craters."""
-    rnd = random.Random(7)
-    craters = []
-    for _ in range(22):
-        z = rnd.uniform(-1, 1)
-        t = rnd.uniform(0, 2 * math.pi)
-        r = math.sqrt(1 - z * z)
-        craters.append(((r * math.cos(t), r * math.sin(t), z), rnd.uniform(0.18, 0.42)))
-    ax = (0.25, 0.15, 1.0)
-    al = math.sqrt(sum(a * a for a in ax))
-    ax = tuple(a / al for a in ax)
-    light = (-0.55, -0.6, 0.6)
-    ll = math.sqrt(sum(a * a for a in light))
-    light = tuple(a / ll for a in light)
-    frames = []
-    for i in range(n):
-        th = -2 * math.pi * i / n  # clockwise: rolling to the right
-        c, s = math.cos(th), math.sin(th)
-        kx, ky, kz = ax
-        lines = []
-        for r in range(rows):
-            row = ""
-            for col in range(cols):
-                x = (col + 0.5 - cols / 2) / (cols / 2)
-                y = (r + 0.5 - rows / 2) / (rows / 2)
-                # slightly lumpy outline so it reads as rock, not ball
-                ang = math.atan2(y, x)
-                rad = 1 + 0.05 * math.sin(3 * ang + 1) + 0.035 * math.sin(5 * ang)
-                d2 = x * x + y * y
-                if d2 > rad * rad:
-                    row += " "
-                    continue
-                z = math.sqrt(max(0.0, 1 - d2 / (rad * rad)))
-                px, py, pz = x / rad, y / rad, z
-                # rotate the surface point backwards to find texture coords
-                dot = kx * px + ky * py + kz * pz
-                cx = (ky * pz - kz * py)
-                cy = (kz * px - kx * pz)
-                cz = (kx * py - ky * px)
-                tx = px * c + cx * s + kx * dot * (1 - c)
-                ty = py * c + cy * s + ky * dot * (1 - c)
-                tz = pz * c + cz * s + kz * dot * (1 - c)
-                lum = 0.18 + 0.82 * max(0.0, px * light[0] + py * light[1] + pz * light[2])
-                for (cx0, cy0, cz0), cr in craters:
-                    dd = math.sqrt((tx - cx0) ** 2 + (ty - cy0) ** 2 + (tz - cz0) ** 2)
-                    if dd < cr:
-                        lum *= 0.3 + 0.7 * (dd / cr) ** 2
-                    elif dd < cr * 1.25:
-                        lum *= 1.15
-                lum = min(1.0, lum)
-                row += RAMP[max(1, int(lum * (len(RAMP) - 1) + 0.5))]
-            lines.append(row)
-        frames.append(lines)
-    return frames
+# ---------------------------------------------------------------- slogan
+SLOGAN = [['██╗  ██╗ ██████╗ ██╗    ██╗    ██████╗  █████╗ ██████╗', '██║  ██║██╔═══██╗██║    ██║    ██╔══██╗██╔══██╗██╔══██╗', '███████║██║   ██║██║ █╗ ██║    ██████╔╝███████║██║  ██║', '██╔══██║██║   ██║██║███╗██║    ██╔══██╗██╔══██║██║  ██║', '██║  ██║╚██████╔╝╚███╔███╔╝    ██████╔╝██║  ██║██████╔╝', '╚═╝  ╚═╝ ╚═════╝  ╚══╝╚══╝     ╚═════╝ ╚═╝  ╚═╝╚═════╝'], ['██████╗  ██████╗     ██╗   ██╗ ██████╗ ██╗   ██╗', '██╔══██╗██╔═══██╗    ╚██╗ ██╔╝██╔═══██╗██║   ██║', '██║  ██║██║   ██║     ╚████╔╝ ██║   ██║██║   ██║', '██║  ██║██║   ██║      ╚██╔╝  ██║   ██║██║   ██║', '██████╔╝╚██████╔╝       ██║   ╚██████╔╝╚██████╔╝', '╚═════╝  ╚═════╝        ╚═╝    ╚═════╝  ╚═════╝'], ['██╗    ██╗ █████╗ ███╗   ██╗████████╗    ██╗████████╗', '██║    ██║██╔══██╗████╗  ██║╚══██╔══╝    ██║╚══██╔══╝', '██║ █╗ ██║███████║██╔██╗ ██║   ██║       ██║   ██║', '██║███╗██║██╔══██║██║╚██╗██║   ██║       ██║   ██║', '╚███╔███╔╝██║  ██║██║ ╚████║   ██║       ██║   ██║', ' ╚══╝╚══╝ ╚═╝  ╚═╝╚═╝  ╚═══╝   ╚═╝       ╚═╝   ╚═╝']]  # pyfiglet 'ansi_shadow': HOW BAD / DO YOU / WANT IT
 
 
 # ---------------------------------------------------------------- hero
@@ -104,9 +47,6 @@ PROMPTS = [
 
 def hero():
     rnd = random.Random(3)
-    frames = boulder_frames()
-    N = len(frames)
-    T = 4.8  # seconds per boulder turn
     WARP = 2.1  # seconds of star warp before the window shows
 
     lines = []
@@ -133,18 +73,26 @@ def hero():
         )
         stars.append(f'<text class="s{i}" font-size="14" text-anchor="middle" fill="{fill}">{esc(ch)}</text>')
 
-    # boulder frames
-    bx, by, fs, lh = 177, 104, 9, 9.6
-    dt = T / N
-    for i in range(N):
-        kf.append(f".b{i}{{opacity:0;animation:bf {T}s step-end {WARP + i * dt:.3f}s infinite}}")
-    kf.append(f"@keyframes bf{{0%{{opacity:1}}{100 / N:.3f}%{{opacity:0}}100%{{opacity:0}}}}")
-    boulder = []
-    for i, fr in enumerate(frames):
+    # slogan: figlet text, words type in, then a light sweep runs across
+    bx, fs, lh = 177, 6.8, 8.5
+    y = 98
+    rows = []
+    for k, grp in enumerate(SLOGAN):
+        width = max(len(l) for l in grp)
         t = "".join(
-            f'<tspan x="{bx}" y="{by + r * lh:.1f}">{esc(line).replace(" ", "&#160;")}</tspan>' for r, line in enumerate(fr)
+            f'<tspan x="{bx}" y="{y + r * lh:.1f}">{esc(l.ljust(width)).replace(" ", "&#160;")}</tspan>' for r, l in enumerate(grp)
         )
-        boulder.append(f'<text class="b{i}" font-size="{fs}" text-anchor="middle" fill="#d6d6d6" xml:space="preserve">{t}</text>')
+        rows.append((k, t))
+        y += len(grp) * lh + 3
+    kf.append(f"@keyframes wd{{from{{opacity:0;transform:translateY(4px)}}to{{opacity:1;transform:none}}}}")
+    for k, _ in rows:
+        kf.append(f".w{k}{{opacity:0;animation:wd .45s ease-out {WARP + 0.5 + k * 0.45:.2f}s 1 both}}")
+    kf.append("@keyframes sw{0%{transform:translateX(-120px)}55%,100%{transform:translateX(420px)}}"
+              f".swb{{animation:sw 4.2s ease-in-out {WARP + 2:.2f}s infinite both}}")
+    base = "".join(f'<g class="w{k}"><text font-size="{fs}" text-anchor="middle" fill="#a8a8a8" xml:space="preserve">{t}</text></g>' for k, t in rows)
+    glow = "".join(f'<g class="w{k}"><text font-size="{fs}" text-anchor="middle" fill="#ffffff" xml:space="preserve">{t}</text></g>' for k, t in rows)
+    boulder = [base, f'<g mask="url(#swm)">{glow}</g>']
+    N = 0
 
     # rotating prompt suggestions
     P = 4.0
@@ -166,7 +114,7 @@ def hero():
         f"@keyframes bl{{50%{{opacity:0}}}}.cur{{animation:bl 1.1s step-end infinite}}"
         + "".join(kf)
         + "@media (prefers-reduced-motion:reduce){*{animation:none!important;opacity:1!important}"
-        + "".join(f".b{i},.s{i}" + "{opacity:0!important}" for i in range(1, N))
+        + "".join(f".s{i}" + "{opacity:0!important}" for i in range(1, 120)) + ".swb{opacity:0!important}"
         + ".s0{opacity:0!important}" + "".join(f".p{i}{{opacity:0!important}}" for i in range(1, np_)) + "}"
     )
 
@@ -180,9 +128,9 @@ def hero():
 <rect x="24.5" y="46.5" width="797" height="246" rx="9" fill="none" stroke="#3a3a3a"/>
 <rect x="34" y="40" width="88" height="14" fill="#0d0d0d"/>
 <text x="40" y="51" font-size="12" fill="#bdbdbd">sisiphamus</text>
-<text class="nm" x="{bx}" y="78" font-size="14" text-anchor="middle" fill="#f2f2f2">Adam Towner</text>
+<text class="nm" x="{bx}" y="72" font-size="14" text-anchor="middle" fill="#f2f2f2">Adam Towner</text>
 {''.join(boulder)}
-<text x="{bx}" y="276" font-size="12" text-anchor="middle" fill="#7a7a7a">Houston, Texas</text>
+<text x="{bx}" y="281" font-size="12" text-anchor="middle" fill="#7a7a7a">Houston, Texas</text>
 <line x1="330.5" y1="66" x2="330.5" y2="272" stroke="#333"/>
 <text class="nm" x="354" y="80" font-size="13" fill="#f2f2f2">About</text>
 <text x="354" y="104" font-size="13" fill="#c8c8c8">Building Habit: smart glasses that help you</text>
@@ -201,12 +149,14 @@ def hero():
 </g>"""
     import re
     used = "".join(re.findall(r">([^<]*)<", body)).replace("&#160;", " ").replace("&gt;", ">").replace("&quot;", '"').replace("&amp;", "&")
-    face = font_face("GM", MONO, used + RAMP) + font_face("GM", MONO_MED, used, 500)
-    alt = ("Animated terminal: ASCII stars streak past, then Adam Towner's welcome card from Houston with a rolling "
-           "ASCII boulder. Building Habit, smart glasses that help you keep your habits. Stack: Kotlin, Python, Lean, "
+    face = font_face("GM", MONO, used) + font_face("GM", MONO_MED, used, 500)
+    alt = ("Animated terminal: ASCII stars streak past, then Adam Towner's welcome card from Houston and big ASCII "
+           "letters reading How bad do you want it. Building Habit, smart glasses that help you keep your habits. Stack: Kotlin, Python, Lean, "
            "JavaScript, Android.")
     svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" role="img" aria-label="{esc(alt)}">'
-           f'<title>Adam Towner</title><defs><clipPath id="win"><rect x="5" y="0" width="836" height="374" rx="12"/></clipPath></defs>'
+           f'<title>Adam Towner</title><defs><clipPath id="win"><rect x="5" y="0" width="836" height="374" rx="12"/></clipPath>'
+           f'<linearGradient id="swg"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".35" stop-color="#fff"/><stop offset=".65" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>'
+           f'<mask id="swm" maskUnits="userSpaceOnUse" x="0" y="0" width="846" height="378"><rect class="swb" x="0" y="80" width="110" height="190" fill="url(#swg)"/></mask></defs>'
            f'<style>{face}{css}</style><g clip-path="url(#win)">{body}</g></svg>')
     (OUT / "hero.svg").write_text(svg)
 
