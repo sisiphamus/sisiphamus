@@ -1,4 +1,4 @@
-<p align="center"><img src="assets/hero.gif" width="100%" alt="How bad do you want it. A man pushes a boulder up a hill in front of a red sun, loses ground and pushes again."></p>
+<p align="center"><img src="assets/hero.webp" width="100%" alt="End wasted human potential. A man pushes a boulder up a hill."></p>
 
 <h4 align="center">I'm Adam, a co-founder of HABIT, president of Rice's Claude Builder Club and an energy associate at the Rice Student Venture Fund.</h4>
 
